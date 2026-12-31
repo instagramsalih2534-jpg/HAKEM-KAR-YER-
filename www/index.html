@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Hakem Kariyeri</title>
+  <meta name="description" content="Canlı 2D sahada düdük çal, IFAB & VAR kararları ver ve FIFA kokartına yüksel." />
+  <meta name="theme-color" content="#0b1320" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hakem Kariyeri" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b1320;
+      --panel: #121e31;
+      --panel-2: #182740;
+      --border: #253a5c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #facc15;
+      --gold-dark: #ca8a04;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #060b14;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0,0,0,0.65);
+    }
+
+    /* Top Header */
+    .topbar {
+      padding: calc(10px + var(--safe-top)) 14px 8px;
+      background: linear-gradient(180deg, #101b2e 0%, #0b1320 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .rank-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .rank-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .xp-mini-wrap {
+      width: 132px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 99px;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+    .xp-mini-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #facc15);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .currencies {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pill.kp { color: var(--gold); }
+    .icon-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* Main Content Screens */
+    .screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 12px 12px;
+      gap: 10px;
+    }
+    .screen.active { display: flex; }
+
+    /* Match Scoreboard Strip */
+    .match-strip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      flex-shrink: 0;
+    }
+    .team-tag {
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.home { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .dot.away { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .score-center {
+      text-align: center;
+    }
+    .score-val {
+      font-size: 1.08rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+    .clock-badge {
+      font-size: 0.72rem;
+      color: #86efac;
+      font-weight: 700;
+    }
+    .derby-badge {
+      background: linear-gradient(90deg, #dc2626, #f59e0b);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 99px;
+      letter-spacing: 0.4px;
+      display: none;
+    }
+    .derby-badge.show { display: inline-block; }
+
+    /* 2D Pitch Radar Card */
+    .radar-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      max-height: 225px;
+      background: #0f3d24;
+      border: 2px solid #2b6b45;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.45);
+    }
+    .radar-wrap.high-tension {
+      border-color: #ef4444;
+      box-shadow: 0 0 18px rgba(239,68,68,0.45), inset 0 0 24px rgba(239,68,68,0.2);
+    }
+    #pitchCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .radar-toast {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 19, 32, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: var(--gold);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .radar-toast.show { opacity: 1; }
+
+    .fever-pill {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 4px 9px;
+      border-radius: 99px;
+      display: none;
+      animation: pulse 0.9s infinite;
+    }
+    .fever-pill.show { display: block; }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* Meters Grid (Tension, Stamina, Observer) */
+    .meters {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.85fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .meter-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 9px;
+    }
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .bar {
+      width: 100%;
+      height: 7px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.18s linear;
+    }
+    .bar-fill.tension { background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); }
+    .bar-fill.stamina { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .obs-val {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #86efac;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    /* Whistle Tap Area */
+    .whistle-zone {
+      flex: 1;
+      min-height: 148px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      gap: 8px;
+    }
+    .whistle-btn {
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      border: 4px solid #fde047;
+      background: radial-gradient(circle at 32% 28%, #fef08a 0%, #eab308 42%, #854d0e 100%);
+      box-shadow: 0 10px 28px rgba(234, 179, 8, 0.35), inset 0 3px 10px rgba(255,255,255,0.5);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #1c1917;
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+      position: relative;
+    }
+    .whistle-btn:active, .whistle-btn.pressed {
+      transform: scale(0.91);
+      box-shadow: 0 4px 12px rgba(234, 179, 8, 0.5), inset 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .whistle-svg {
+      width: 52px;
+      height: 52px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
+    }
+    .whistle-label {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      margin-top: 2px;
+    }
+    .tap-info {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      gap: 12px;
+    }
+    .tap-info strong { color: var(--gold); }
+
+    .float-num {
+      position: absolute;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--gold);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      pointer-events: none;
+      animation: floatUp 0.72s ease-out forwards;
+      z-index: 20;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -62px) scale(1.18); }
+    }
+
+    /* Quick Upgrade Strip */
+    .quick-up {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .quick-up-info {
+      font-size: 0.78rem;
+      line-height: 1.25;
+      min-width: 0;
+    }
+    .quick-up-title { font-weight: 800; color: var(--text); }
+    .quick-up-sub { color: var(--muted); font-size: 0.71rem; }
+    .btn-buy {
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-buy:disabled {
+      background: #253349;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .btn-buy:not(:disabled):active { transform: scale(0.95); }
+
+    /* Shop & Career Cards */
+    .section-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: var(--gold);
+      margin: 2px 0 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .shop-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .shop-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .shop-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+    .shop-name { font-size: 0.86rem; font-weight: 800; }
+    .shop-desc { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .shop-lvl { font-size: 0.7rem; color: #38bdf8; font-weight: 800; }
+
+    .tier-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+    }
+    .tier-card.current {
+      border-color: var(--gold);
+      background: linear-gradient(90deg, rgba(250,204,21,0.12), var(--panel));
+    }
+    .tier-card.done { opacity: 0.75; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-num { font-size: 1.15rem; font-weight: 900; color: var(--gold); }
+    .stat-lbl { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #0e1829;
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(8px + var(--safe-bottom));
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 1.15rem; }
+    .nav-btn.active {
+      background: var(--panel-2);
+      color: var(--gold);
+    }
+
+    /* Modals (IFAB Decision & Match Report) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 10, 18, 0.76);
+      backdrop-filter: blur(3px);
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 12px 12px calc(14px + var(--safe-bottom));
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.center { justify-content: center; }
+
+    .decision-card {
+      background: #101c30;
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.65);
+    }
+    .dec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .dec-badge {
+      background: #dc2626;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 99px;
+      letter-spacing: 0.4px;
+    }
+    .dec-timer {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .dec-title {
+      font-size: 0.96rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .dec-desc {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+    .var-hint-box {
+      display: none;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid #38bdf8;
+      color: #bae6fd;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.76rem;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .var-hint-box.show { display: block; }
+    .dec-options {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .opt-btn {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid #334e78;
+      color: var(--text);
+      border-radius: 11px;
+      padding: 11px 12px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+    }
+    .opt-btn:active { background: #233a5e; transform: scale(0.98); }
+    .opt-btn.correct { background: #14532d; border-color: #22c55e; color: #dcfce7; }
+    .opt-btn.wrong { background: #7f1d1d; border-color: #ef4444; color: #fee2e2; }
+
+    .var-btn {
+      width: 100%;
+      margin-top: 8px;
+      background: linear-gradient(90deg, #0284c7, #2563eb);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 9px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .var-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .feedback-box {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      font-weight: 700;
+    }
+    .feedback-box.ok { display: block; background: rgba(34,197,94,0.16); border: 1px solid #22c55e; color: #bbf7d0; }
+    .feedback-box.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid #ef4444; color: #fecaca; }
+
+    .report-card {
+      background: #101c30;
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+    .report-score {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: var(--gold);
+      margin: 6px 0;
+    }
+    .report-rows {
+      background: var(--panel-2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+    .r-row { display: flex; justify-content: space-between; }
+    .r-row span:first-child { color: var(--muted); }
+    .r-row strong { color: var(--text); }
+    .primary-cta {
+      width: 100%;
+      background: linear-gradient(180deg, #facc15, #eab308);
+      color: #111827;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .primary-cta:active { transform: scale(0.97); }
+
+    .secondary-btn {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+    }
+    .danger-btn {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    .install-banner {
+      display: none;
+      background: linear-gradient(90deg, #14532d, #0f3d24);
+      border: 1px solid #22c55e;
+      border-radius: 12px;
+      padding: 9px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .install-banner.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="rank-box">
+        <div class="rank-title" id="rankTitle">🏅 Aday Hakem</div>
+        <div class="xp-mini-wrap"><div class="xp-mini-fill" id="xpFill"></div></div>
+      </div>
+      <div class="currencies">
+        <div class="pill kp">⚡ <span id="kpVal">0</span> KP</div>
+        <button class="icon-btn" id="soundToggle" aria-label="Ses Aç/Kapat">🔊</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: SAHA (MATCH) -->
+    <main class="screen active" id="screen-pitch">
+      <div class="install-banner" id="installBanner">
+        <span>📲 Uygulamayı ana ekranına kur!</span>
+        <button class="btn-buy" id="installBtn">Yükle</button>
+      </div>
+
+      <div class="match-strip">
+        <div class="team-tag"><span class="dot home"></span><span id="homeName">EV</span></div>
+        <div class="score-center">
+          <div class="derby-badge" id="derbyBadge">🔥 DERBİ SINAVI</div>
+          <div class="score-val" id="scoreVal">0 - 0</div>
+          <div class="clock-badge" id="clockVal">0' • 1. Yarı</div>
+        </div>
+        <div class="team-tag"><span id="awayName">DEP</span><span class="dot away"></span></div>
+      </div>
+
+      <div class="radar-wrap" id="radarWrap">
+        <canvas id="pitchCanvas"></canvas>
+        <div class="radar-toast" id="radarToast">Maç başladı!</div>
+        <div class="fever-pill" id="feverPill">🔥 2x MAÇ ATEŞİ</div>
+      </div>
+
+      <div class="meters">
+        <div class="meter-card">
+          <div class="meter-top"><span>Tansiyon</span><span id="tensionTxt">15%</span></div>
+          <div class="bar"><div class="bar-fill tension" id="tensionBar" style="width:15%"></div></div>
+        </div>
+        <div class="meter-card">
+          <div class="meter-top"><span>Kondisyon</span><span id="staminaTxt">100%</span></div>
+          <div class="bar"><div class="bar-fill stamina" id="staminaBar" style="width:100%"></div></div>
+        </div>
+        <div class="meter-card">
+          <div class="meter-top" style="justify-content:center;"><span>Gözlemci</span></div>
+          <div class="obs-val" id="obsVal">8.2</div>
+        </div>
+      </div>
+
+      <div class="whistle-zone" id="whistleZone">
+        <button class="whistle-btn" id="whistleBtn" aria-label="Düdük Çal">
+          <svg class="whistle-svg" viewBox="0 0 64 64" fill="none">
+            <circle cx="48" cy="20" r="6" stroke="#1c1917" stroke-width="4"/>
+            <path d="M10 38 L32 22 C37 18 45 20 48 26 C52 34 48 45 39 48 C33 50 26 48 22 44 L14 48 L10 38 Z" fill="#1c1917"/>
+            <circle cx="37" cy="35" r="7" fill="#fef08a"/>
+            <path d="M21 30 L27 25 L30 29 L24 34 Z" fill="#fef08a"/>
+          </svg>
+          <span class="whistle-label">DÜDÜK ÇAL</span>
+        </button>
+        <div class="tap-info">
+          <span>Güç: <strong id="tapPowerTxt">+1 KP</strong></span>
+          <span>Otomatik: <strong id="autoKpTxt">0/sn</strong></span>
+          <span>Kombo: <strong id="comboTxt">x1.0</strong></span>
+        </div>
+      </div>
+
+      <div class="quick-up">
+        <div class="quick-up-info">
+          <div class="quick-up-title" id="quickTitle">Fox 40 Düdük</div>
+          <div class="quick-up-sub" id="quickSub">Tıklama +1 KP • Sv. 0</div>
+        </div>
+        <button class="btn-buy" id="quickBuyBtn">15 KP</button>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: GELİŞİM (SHOP) -->
+    <section class="screen" id="screen-shop">
+      <div class="section-title">
+        <span>🛠️ Hakem Gelişim & Ekipman</span>
+        <span style="font-size:0.74rem;color:var(--muted)" id="shopAutoInfo">0 KP/sn</span>
+      </div>
+      <div id="shopList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <!-- SCREEN 3: KARİYER (TIERS & STATS) -->
+    <section class="screen" id="screen-career">
+      <div class="section-title"><span>📊 Kariyer İstatistikleri</span></div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-num" id="stMatches">0</div><div class="stat-lbl">Yönetilen Maç</div></div>
+        <div class="stat-box"><div class="stat-num" id="stAcc">0%</div><div class="stat-lbl">IFAB Doğruluk</div></div>
+        <div class="stat-box"><div class="stat-num" id="stAvgObs">8.2</div><div class="stat-lbl">En İyi Gözlemci</div></div>
+        <div class="stat-box"><div class="stat-num" id="stTotalKp">0</div><div class="stat-lbl">Toplam KP</div></div>
+      </div>
+
+      <div class="section-title" style="margin-top:6px;"><span>🏆 TFF / FIFA Klasman Basamakları</span></div>
+      <div id="tierList" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+      <div class="section-title" style="margin-top:8px;"><span>⚙️ Ayarlar & Bilgi</span></div>
+      <a class="secondary-btn" href="./privacy-policy.html" target="_blank" rel="noopener">🔒 Gizlilik Politikası</a>
+      <button class="secondary-btn danger-btn" id="resetBtn">🗑️ Kariyeri Sıfırla</button>
+      <div style="text-align:center;font-size:0.7rem;color:var(--muted);padding-bottom:6px;">Hakem Kariyeri v1.0.0 • Çevrim Dışı Otomatik Kayıt</div>
+    </section>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="pitch"><span class="ico">🏟️</span><span>Saha</span></button>
+      <button class="nav-btn" data-tab="shop"><span class="ico">🛠️</span><span>Gelişim</span></button>
+      <button class="nav-btn" data-tab="career"><span class="ico">🏆</span><span>Kariyer</span></button>
+    </nav>
+
+    <!-- IFAB / VAR DECISION MODAL (Positioned below radar so pitch stays visible!) -->
+    <div class="modal-backdrop" id="decisionModal">
+      <div class="decision-card">
+        <div class="dec-header">
+          <span class="dec-badge" id="decBadge">🚨 KRİTİK POZİSYON</span>
+          <span class="dec-timer" id="decTimer">⏱️ 8.0s</span>
+        </div>
+        <div class="dec-title" id="decTitle">Ceza Sahası İçi Müdahale</div>
+        <div class="dec-desc" id="decDesc">Pozisyonu üstteki radardan incele ve kararını ver.</div>
+        <div class="var-hint-box" id="varHintBox"></div>
+        <div class="dec-options" id="decOptions"></div>
+        <button class="var-btn" id="varBtn">📺 VAR İNCELE (+3.5sn & Çizgi/İpucu)</button>
+        <div class="feedback-box" id="decFeedback"></div>
+      </div>
+    </div>
+
+    <!-- 90' MATCH OBSERVER REPORT MODAL -->
+    <div class="modal-backdrop center" id="reportModal">
+      <div class="report-card">
+        <div style="font-size:0.8rem;font-weight:800;color:#86efac;" id="repTitle">90' MAÇ SONU • MHK GÖZLEMCİ RAPORU</div>
+        <div class="report-score" id="repObs">8.7</div>
+        <div style="font-size:0.78rem;color:var(--muted);" id="repComment">Harika maç yönetimi!</div>
+        <div class="report-rows">
+          <div class="r-row"><span>Skor</span><strong id="repScore">2 - 1</strong></div>
+          <div class="r-row"><span>Doğru IFAB / VAR Kararı</span><strong id="repDecisions">3 / 3</strong></div>
+          <div class="r-row"><span>Maç Primi</span><strong id="repKp" style="color:var(--gold)">+120 KP</strong></div>
+          <div class="r-row"><span>Klasman XP</span><strong id="repXp" style="color:#38bdf8">+85 XP</strong></div>
+        </div>
+        <div id="repPromo" style="display:none;background:rgba(250,204,21,0.16);border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:8px;font-size:0.82rem;font-weight:900;margin-bottom:10px;"></div>
+        <button class="primary-cta" id="nextMatchBtn">⚽ SONRAKİ MAÇA ÇIK</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- DATA: 8 TURKISH REFEREE TIERS ---
+  const TIERS = [
+    { name: 'Aday Hakem', xp: 0, bonus: 1.0, badge: '🌱' },
+    { name: 'İl Hakemi', xp: 120, bonus: 1.35, badge: '🏟️' },
+    { name: 'Bölgesel Hakem', xp: 340, bonus: 1.8, badge: '⚽' },
+    { name: 'C Klasman Hakemi', xp: 750, bonus: 2.4, badge: '🥉' },
+    { name: 'B Klasman Hakemi', xp: 1450, bonus: 3.3, badge: '🥈' },
+    { name: 'A Klasman Hakemi', xp: 2600, bonus: 4.6, badge: '🥇' },
+    { name: 'Üst Klasman (Süper Lig)', xp: 4500, bonus: 6.5, badge: '⭐' },
+    { name: 'FIFA Kokartlı Hakem', xp: 7800, bonus: 10.0, badge: '🌍' }
+  ];
+
+  // --- DATA: 6 SHOP UPGRADES ---
+  const UPGRADES = [
+    { id: 'whistle', name: 'Fox 40 Düdük', icon: '📣', desc: 'Her dokunuşta +1 temel KP', baseCost: 15, mult: 1.48, type: 'tap', val: 1 },
+    { id: 'stamina', name: 'Kondisyon Kampı', icon: '🏃', desc: 'Otomatik +2 KP/sn ve daha yavaş yorulma', baseCost: 40, mult: 1.52, type: 'auto', val: 2 },
+    { id: 'authority', name: 'Otorite & Beden Dili', icon: '🛡️', desc: 'Düdükle daha fazla tansiyon düşürür (+%12)', baseCost: 75, mult: 1.58, type: 'tension', val: 1 },
+    { id: 'varKit', name: 'VAR İletişim Kiti', icon: '🎧', desc: 'Karar süresine +0.7sn ve VAR bonusu +%15', baseCost: 130, mult: 1.62, type: 'var', val: 1 },
+    { id: 'assistants', name: 'Yardımcı Hakem Ekibi', icon: '🚩', desc: 'Otomatik +8 KP/sn pasif gelir', baseCost: 260, mult: 1.58, type: 'auto', val: 8 },
+    { id: 'mhk', name: 'MHK Maç Analizi', icon: '📈', desc: 'Tıklama +6 KP ve +15 KP/sn', baseCost: 620, mult: 1.65, type: 'hybrid', val: 6 }
+  ];
+
+  // --- DATA: TEAM PAIRS ---
+  const TEAMS = [
+    ['KAD', 'SAN'], ['BJK', 'ALA'], ['GS', 'TS'], ['FB', 'GZT'],
+    ['KAS', 'EYP'], ['GOZ', 'SAM'], ['KAY', 'KON'], ['RİZ', 'ANT'],
+    ['BAŞ', 'SİV'], ['ADN', 'HAT']
+  ];
+
+  // --- DATA: 10 VISUAL IFAB & VAR SCENARIOS ---
+  const SCENARIOS = [
+    {
+      id: 'penalty_inside',
+      badge: '🚨 CEZA SAHASI',
+      title: 'Ceza Sahası Çizgisinde Müdahale',
+      desc: 'Hücum oyuncusu tam ceza sahası çizgisi üzerinde rakibinin ayağına basarak düşürüldü.',
+      hint: 'IFAB Kural 1: Çizgiler ait oldukları alanın parçasıdır. Çizgi üstündeki ihlal ceza sahası içi sayılır!',
+      options: ['Penaltı + Sarı Kart', 'Serbest Vuruş (Dışarı)', 'Devam / Temiz'],
+      correct: 0,
+      explain: 'Doğru! Ceza sahası çizgisi ceza alanına dahildir; dikkatsiz/kontrolsüz müdahale penaltı gerektirir.',
+      visual: { type: 'penalty_line', ball: [0.84, 0.44], att: [0.84, 0.44], def: [0.86, 0.48], gk: [0.95, 0.5] }
+    },
+    {
+      id: 'dogso_outside',
+      badge: '🟥 SON ADAM (DOGSO)',
+      title: 'Bariz Gol Şansını Engelleme',
+      desc: 'Ceza sahası hemen dışında kaleciyle karşı karşıya kalan forvet arkadan çekilerek indirildi.',
+      hint: 'IFAB Kural 12 (DOGSO): Top için oynama şansı olmadan ceza sahası dışında bariz gol şansını engelleme doğrudan Kırmızı Karttır.',
+      options: ['Serbest Vuruş + Sarı Kart', 'Serbest Vuruş + Kırmızı Kart', 'Penaltı + Sarı Kart'],
+      correct: 1,
+      explain: 'Harika karar! Ceza sahası dışında bariz gol şansını (DOGSO) engelleme direkt Kırmızı Kart ve direkt serbest vuruştur.',
+      visual: { type: 'dogso', ball: [0.77, 0.50], att: [0.78, 0.50], def: [0.75, 0.52], gk: [0.94, 0.50] }
+    },
+    {
+      id: 'offside_tight',
+      badge: '📏 VAR OFSAYT',
+      title: 'Savunma Arkasına İnce Pas',
+      desc: 'Pas atıldığı anda hücum oyuncusunun omzu, sondan ikinci savunma oyuncusundan kale çizgisine daha yakın.',
+      hint: 'VAR Çizgileri: Kırmızı çizgi (hücum) mavi çizginin (savunma) önünde! Omuz gol atılabilen uzuvdur.',
+      options: ['Ofsayt (Endirekt Serbest Vuruş)', 'Gol Geçerli / Devam', 'Penaltı'],
+      correct: 0,
+      explain: 'Tam isabet! Kural 11 gereği gol atılabilen uzuv (omuz) önde olduğundan pozisyon ofsayttır.',
+      visual: { type: 'offside', ball: [0.58, 0.58], att: [0.83, 0.34], def: [0.80, 0.52], gk: [0.94, 0.50] }
+    },
+    {
+      id: 'simulation',
+      badge: '🎭 ALDATMA ŞÜPHESİ',
+      title: 'Ceza Sahasında Düşüş',
+      desc: 'Forvet, savunmacıyla arasında net mesafe varken kendini abartılı biçimde yere bıraktı.',
+      hint: 'VAR Telemetri: İki oyuncu arasında 0.45m boşluk var, hiçbir fiziksel temas yok!',
+      options: ['Penaltı', 'Aldatma (Sarı Kart + Endirekt)', 'Korner'],
+      correct: 1,
+      explain: 'Mükemmel tespit! Temas olmadan hakemi aldatmaya yönelik hareket Sarı Kart ve endirekt serbest vuruştur.',
+      visual: { type: 'dive', ball: [0.88, 0.56], att: [0.86, 0.52], def: [0.83, 0.62], gk: [0.95, 0.50] }
+    },
+    {
+      id: 'natural_handball',
+      badge: '✋ ELLE OYNAMA',
+      title: 'Yakın Mesafeden Şut',
+      desc: 'Savunmacı kayarken destek eli yerde, top çok yakın mesafeden vücuda yapışık kola çarptı.',
+      hint: 'IFAB Kural 12: Vücudu doğal olmayan şekilde büyütmeyen veya düşerken destek sağlayan kola temas ihlal değildir.',
+      options: ['Devam (Penaltı Yok)', 'Penaltı + Kırmızı Kart', 'Penaltı + Sarı Kart'],
+      correct: 0,
+      explain: 'Doğru yorum! Doğal konumda ve destek eline yakın mesafeden gelen top elle oynama ihlali sayılmaz.',
+      visual: { type: 'handball_ok', ball: [0.87, 0.48], att: [0.80, 0.46], def: [0.87, 0.48], gk: [0.95, 0.50] }
+    },
+    {
+      id: 'unnatural_handball',
+      badge: '✋ AÇIK KOL',
+      title: 'Kale Önünde Açık Kol',
+      desc: 'Şut kaleye giderken savunma oyuncusu kolunu omuz hizasında yana açarak vücudunu büyüttü ve topu kesti.',
+      hint: 'IFAB Kural 12: Kolun omuz hizasında açık olup vücudu doğal olmayan biçimde büyütmesi penaltıdır.',
+      options: ['Devam', 'Penaltı + Sarı Kart', 'Hakem Atışı'],
+      correct: 1,
+      explain: 'Kesin karar! Vücudu doğal olmayan şekilde büyüten kolla şut engelleme penaltı ve sarı kart gerektirir.',
+      visual: { type: 'handball_pen', ball: [0.88, 0.50], att: [0.76, 0.52], def: [0.88, 0.50], gk: [0.95, 0.50] }
+    },
+    {
+      id: 'advantage_play',
+      badge: '⚡ AVANTAJ ANI',
+      title: 'Orta Sahada Faul Sonrası Atak',
+      desc: 'Orta sahada faul yapıldı ancak top hücum takımının boşta kalan forvetinin önüne düştü, kaleye 2v1 gidiyorlar!',
+      hint: 'IFAB Kural 5: Umut vadeden net bir atak devam ediyorsa oyunu kesmeyip avantaj oynatmak en doğru tercihtir.',
+      options: ['Oyunu Durdur & Faul Çal', 'Avantaj Oynat!', 'Hakem Atışı'],
+      correct: 1,
+      explain: 'Süper okuma! Akışı bozmadın ve net gol fırsatında avantajı oynattın.',
+      visual: { type: 'advantage', ball: [0.68, 0.36], att: [0.68, 0.36], def: [0.54, 0.54], gk: [0.94, 0.50] }
+    },
+    {
+      id: 'gk_outside_hand',
+      badge: '🧤 KALECİ İHLALİ',
+      title: 'Kaleci Ceza Sahası Dışında!',
+      desc: 'Kaleci kalesini terk edip ceza sahası dışına çıktı ve aşırtma şutu eliyle keserek golü önledi.',
+      hint: 'IFAB Kural 12: Kaleci ceza sahası dışında normal oyuncu gibidir. Bariz gol şansını elle kesmek direkt Kırmızı Karttır!',
+      options: ['Serbest Vuruş + Kırmızı Kart', 'Serbest Vuruş + Sarı Kart', 'Penaltı'],
+      correct: 0,
+      explain: 'Net karar! Ceza sahası dışında elle bariz gol şansını engellemek direkt Kırmızı Karttır.',
+      visual: { type: 'gk_hand', ball: [0.78, 0.48], att: [0.66, 0.50], def: [0.70, 0.68], gk: [0.78, 0.48] }
+    },
+    {
+      id: 'second_yellow',
+      badge: '🟨➡️🟥 İKİNCİ SARI',
+      title: 'Kontrolsüz Kayarak Müdahale',
+      desc: 'Daha önce sarı kartı bulunan savunmacı, rakibin kontratağını kesmek için kontrolsüz şekilde kaydı.',
+      hint: 'IFAB Kural 12: Kontrolsüz müdahale veya umut vadeden atağı kesmek sarı karttır. İkinci sarıdan Kırmızı Kart çıkar.',
+      options: ['Sadece Sözlü Uyarı', '2. Sarıdan Kırmızı Kart', 'Devam'],
+      correct: 1,
+      explain: 'Tavizsiz yönetim! Kontrolsüz müdahalede ikinci sarı kartı tereddütsüz gösterdin.',
+      visual: { type: 'tackle', ball: [0.62, 0.64], att: [0.63, 0.64], def: [0.61, 0.66], gk: [0.94, 0.50] }
+    },
+    {
+      id: 'clean_tackle',
+      badge: '✅ TEMİZ MÜDAHALE',
+      title: 'Ceza Sahasında Kritik Kayış',
+      desc: 'Savunma oyuncusu ceza sahası içinde rakibe dokunmadan önce temiz biçimde topa dokunup taca gönderdi.',
+      hint: 'VAR Yakın Çekim: Savunmacı doğrudan topa oynuyor, rakibe kontrolsüz veya aşırı güç içeren bir darbe yok.',
+      options: ['Penaltı + Kırmızı Kart', 'Penaltı + Sarı Kart', 'Devam / Temiz Müdahale'],
+      correct: 2,
+      explain: 'Soğukkanlı karar! Baskıya kapılmadan temiz müdahaleyi gördün ve oyunu devam ettirdin.',
+      visual: { type: 'clean', ball: [0.89, 0.30], att: [0.86, 0.36], def: [0.88, 0.32], gk: [0.95, 0.50] }
+    }
+  ];
+
+  // --- STATE & SAVE ---
+  const SAVE_KEY = 'hakem_kariyeri_v1_save';
+  const defaultState = {
+    kp: 0,
+    totalKp: 0,
+    xp: 0,
+    matches: 0,
+    correctDecisions: 0,
+    totalDecisions: 0,
+    bestObs: 8.2,
+    sound: true,
+    upgrades: { whistle: 0, stamina: 0, authority: 0, varKit: 0, assistants: 0, mhk: 0 }
+  };
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      const parsed = JSON.parse(raw);
+      return {
+        ...structuredClone(defaultState),
+        ...parsed,
+        upgrades: { ...defaultState.upgrades, ...(parsed.upgrades || {}) }
+      };
+    } catch {
+      return structuredClone(defaultState);
+    }
+  }
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  // --- RUNTIME MATCH STATE ---
+  let match = {
+    minute: 0,
+    homeScore: 0,
+    awayScore: 0,
+    homeName: 'KAD',
+    awayName: 'SAN',
+    isDerby: false,
+    tension: 15,
+    stamina: 100,
+    observer: 8.2,
+    paused: false,
+    finished: false,
+    decMade: 0,
+    decCorrect: 0,
+    nextIncidentAt: 22,
+    feverUntil: 0,
+    combo: 1.0,
+    lastTapAt: 0,
+    activeScenario: null,
+    varUsed: false,
+    decTimeLeft: 0
+  };
+
+  // --- AUDIO ENGINE (Procedural WebAudio, 100% Offline) ---
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.sound) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playWhistle(short = true) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = short ? 0.09 : 0.28;
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(short ? 2750 : 2850, now);
+    lfo.frequency.setValueAtTime(42, now);
+    lfoGain.gain.setValueAtTime(110, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + dur + 0.02);
+    lfo.stop(now + dur + 0.02);
+  }
+
+  function playTone(freq, dur = 0.14, type = 'triangle', vol = 0.1) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function vibrate(ms) {
+    if (navigator.vibrate) {
+      try { navigator.vibrate(ms); } catch {}
+    }
+  }
+
+  // --- DERIVED STATS ---
+  function getTierIndex() {
+    let idx = 0;
+    for (let i = 0; i < TIERS.length; i++) {
+      if (state.xp >= TIERS[i].xp) idx = i;
+    }
+    return idx;
+  }
+
+  function getTapPower() {
+    const base = 1 + state.upgrades.whistle * 1 + state.upgrades.mhk * 6;
+    const tierMult = TIERS[getTierIndex()].bonus;
+    const feverMult = Date.now() < match.feverUntil ? 2 : 1;
+    return Math.max(1, Math.round(base * tierMult * match.combo * feverMult));
+  }
+
+  function getAutoKpPerSec() {
+    const base = state.upgrades.stamina * 2 + state.upgrades.assistants * 8 + state.upgrades.mhk * 15;
+    const tierMult = TIERS[getTierIndex()].bonus;
+    const feverMult = Date.now() < match.feverUntil ? 2 : 1;
+    return Math.round(base * tierMult * feverMult);
+  }
+
+  function getUpgradeCost(u) {
+    const lvl = state.upgrades[u.id] || 0;
+    return Math.floor(u.baseCost * Math.pow(u.mult, lvl));
+  }
+
+  function fmt(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
+    return Math.floor(n).toLocaleString('tr-TR');
+  }
+
+  // --- 2D PITCH CANVAS SIMULATION ---
+  const canvas = document.getElementById('pitchCanvas');
+  const ctx2d = canvas.getContext('2d');
+  let cw = 360, ch = 225;
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(240, Math.floor(rect.width));
+    ch = Math.max(140, Math.floor(rect.height));
+    canvas.width = cw * dpr;
+    canvas.height = ch * dpr;
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // 6v6 Players + Ball + Ref
+  const homeBase = [
+    { x: 0.06, y: 0.50, role: 'gk' },
+    { x: 0.24, y: 0.25 }, { x: 0.24, y: 0.75 },
+    { x: 0.45, y: 0.35 }, { x: 0.45, y: 0.65 },
+    { x: 0.66, y: 0.50 }
+  ];
+  const awayBase = [
+    { x: 0.94, y: 0.50, role: 'gk' },
+    { x: 0.76, y: 0.25 }, { x: 0.76, y: 0.75 },
+    { x: 0.55, y: 0.35 }, { x: 0.55, y: 0.65 },
+    { x: 0.34, y: 0.50 }
+  ];
+  let players = [];
+  let ball = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+  let ref = { x: 0.48, y: 0.56 };
+  let passTimer = 0;
+  let possession = 'home';
+
+  function initPitchEntities() {
+    players = [
+      ...homeBase.map((p, i) => ({ ...p, team: 'home', num: i + 1, bx: p.x, by: p.y })),
+      ...awayBase.map((p, i) => ({ ...p, team: 'away', num: i + 1, bx: p.x, by: p.y }))
+    ];
+    ball = { x: 0.5, y: 0.5, tx: 0.55, ty: 0.45 };
+    ref = { x: 0.46, y: 0.58 };
+  }
+
+  function stepPitch(dt) {
+    if (match.paused || match.finished) return;
+    passTimer -= dt;
+    if (passTimer <= 0) {
+      passTimer = 0.7 + Math.random() * 0.9;
+      if (Math.random() < 0.28) possession = possession === 'home' ? 'away' : 'home';
+      const mates = players.filter(p => p.team === possession && p.role !== 'gk');
+      const target = mates[Math.floor(Math.random() * mates.length)];
+      ball.tx = Math.min(0.92, Math.max(0.08, target.x + (Math.random() - 0.5) * 0.14));
+      ball.ty = Math.min(0.88, Math.max(0.12, target.y + (Math.random() - 0.5) * 0.16));
+
+      // Occasional natural open-play goal
+      if (Math.random() < 0.032 && match.minute > 6 && match.minute < 88) {
+        if (possession === 'home') {
+          match.homeScore++;
+          ball.tx = 0.97; ball.ty = 0.5;
+          showRadarToast(`⚽ GOL! ${match.homeName} öne geçiyor (${Math.floor(match.minute)}')`);
+        } else {
+          match.awayScore++;
+          ball.tx = 0.03; ball.ty = 0.5;
+          showRadarToast(`⚽ GOL! ${match.awayName} ağları sarstı (${Math.floor(match.minute)}')`);
+        }
+        playTone(620, 0.2, 'triangle', 0.12);
+        updateMatchUI();
+      }
+    }
+
+    // Move ball smoothly
+    ball.x += (ball.tx - ball.x) * Math.min(1, dt * 4.5);
+    ball.y += (ball.ty - ball.y) * Math.min(1, dt * 4.5);
+
+    // Move players around their tactical anchors shifted by ball position
+    const shiftX = (ball.x - 0.5) * 0.26;
+    const shiftY = (ball.y - 0.5) * 0.16;
+    const t = performance.now() * 0.002;
+    players.forEach((p, idx) => {
+      if (p.role === 'gk') {
+        const gy = 0.5 + (ball.y - 0.5) * 0.22;
+        p.y += (gy - p.y) * dt * 4;
+      } else {
+        const tx = Math.min(0.90, Math.max(0.10, p.bx + shiftX + Math.sin(t + idx) * 0.035));
+        const ty = Math.min(0.88, Math.max(0.12, p.by + shiftY + Math.cos(t * 1.1 + idx) * 0.04));
+        p.x += (tx - p.x) * dt * 2.6;
+        p.y += (ty - p.y) * dt * 2.6;
+      }
+    });
+
+    // Referee maintains diagonal trailing position
+    const rtx = Math.min(0.85, Math.max(0.15, ball.x - 0.08));
+    const rty = Math.min(0.85, Math.max(0.15, ball.y + (ball.y > 0.5 ? -0.10 : 0.10)));
+    ref.x += (rtx - ref.x) * dt * 3.0;
+    ref.y += (rty - ref.y) * dt * 3.0;
+  }
+
+  function drawPitch() {
+    const pad = 10;
+    const pw = cw - pad * 2;
+    const ph = ch - pad * 2;
+
+    // Grass stripes
+    const stripes = 10;
+    const sw = cw / stripes;
+    for (let i = 0; i < stripes; i++) {
+      ctx2d.fillStyle = i % 2 === 0 ? '#14532d' : '#166534';
+      ctx2d.fillRect(i * sw, 0, sw + 1, ch);
+    }
+
+    // Stadium floodlights intensity based on tier
+    const tierIdx = getTierIndex();
+    if (tierIdx >= 2) {
+      const glow = 0.06 + tierIdx * 0.018;
+      const g1 = ctx2d.createRadialGradient(0, 0, 5, 0, 0, cw * 0.65);
+      g1.addColorStop(0, `rgba(255,255,230,${glow})`);
+      g1.addColorStop(1, 'rgba(255,255,230,0)');
+      ctx2d.fillStyle = g1;
+      ctx2d.fillRect(0, 0, cw, ch);
+
+      const g2 = ctx2d.createRadialGradient(cw, 0, 5, cw, 0, cw * 0.65);
+      g2.addColorStop(0, `rgba(255,255,230,${glow})`);
+      g2.addColorStop(1, 'rgba(255,255,230,0)');
+      ctx2d.fillStyle = g2;
+      ctx2d.fillRect(0, 0, cw, ch);
+    }
+
+    // Pitch Lines
+    ctx2d.strokeStyle = 'rgba(220, 252, 231, 0.72)';
+    ctx2d.lineWidth = 1.6;
+    ctx2d.strokeRect(pad, pad, pw, ph);
+    // Halfway line & center circle
+    ctx2d.beginPath();
+    ctx2d.moveTo(cw / 2, pad);
+    ctx2d.lineTo(cw / 2, ch - pad);
+    ctx2d.stroke();
+    ctx2d.beginPath();
+    ctx2d.arc(cw / 2, ch / 2, ph * 0.16, 0, Math.PI * 2);
+    ctx2d.stroke();
+
+    // Penalty boxes (left & right)
+    const boxW = pw * 0.165;
+    const boxH = ph * 0.54;
+    const boxY = (ch - boxH) / 2;
+    ctx2d.strokeRect(pad, boxY, boxW, boxH);
+    ctx2d.strokeRect(cw - pad - boxW, boxY, boxW, boxH);
+    // 6-yard boxes
+    const sBoxW = pw * 0.06;
+    const sBoxH = ph * 0.26;
+    ctx2d.strokeRect(pad, (ch - sBoxH) / 2, sBoxW, sBoxH);
+    ctx2d.strokeRect(cw - pad - sBoxW, (ch - sBoxH) / 2, sBoxW, sBoxH);
+
+    // Helper: normalized to canvas px
+    const px = nx => pad + nx * pw;
+    const py = ny => pad + ny * ph;
+
+    // If an IFAB scenario is active, render tactical freeze-frame
+    if (match.activeScenario) {
+      const sc = match.activeScenario;
+      const v = sc.visual;
+
+      // Darken pitch slightly for focus
+      ctx2d.fillStyle = 'rgba(6, 11, 20, 0.35)';
+      ctx2d.fillRect(0, 0, cw, ch);
+
+      // Highlight right penalty box if relevant
+      if (['penalty_line', 'handball_ok', 'handball_pen', 'dive', 'clean'].includes(v.type)) {
+        ctx2d.fillStyle = 'rgba(250, 204, 21, 0.14)';
+        ctx2d.fillRect(cw - pad - boxW, boxY, boxW, boxH);
+      }
+
+      // Offside VAR lines
+      if (v.type === 'offside') {
+        const defX = px(v.def[0]);
+        const attX = px(v.att[0]);
+        ctx2d.setLineDash([5, 4]);
+        ctx2d.strokeStyle = '#38bdf8';
+        ctx2d.lineWidth = 2.2;
+        ctx2d.beginPath(); ctx2d.moveTo(defX, pad); ctx2d.lineTo(defX, ch - pad); ctx2d.stroke();
+
+        ctx2d.strokeStyle = '#ef4444';
+        ctx2d.beginPath(); ctx2d.moveTo(attX, pad); ctx2d.lineTo(attX, ch - pad); ctx2d.stroke();
+        ctx2d.setLineDash([]);
+
+        if (match.varUsed) {
+          ctx2d.fillStyle = '#ef4444';
+          ctx2d.font = 'bold 10px sans-serif';
+          ctx2d.fillText('HÜCUM +18cm', attX - 30, pad + 14);
+        }
+      }
+
+      // VAR Telemetry Distance Line for simulation / penalty line
+      if (match.varUsed && (v.type === 'dive' || v.type === 'penalty_line' || v.type === 'dogso' || v.type === 'gk_hand')) {
+        ctx2d.strokeStyle = '#38bdf8';
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        ctx2d.moveTo(px(v.att[0]), py(v.att[1]));
+        ctx2d.lineTo(px(v.def[0]), py(v.def[1]));
+        ctx2d.stroke();
+
+        ctx2d.fillStyle = 'rgba(11,19,32,0.85)';
+        ctx2d.fillRect(pad + 6, pad + 6, 152, 22);
+        ctx2d.strokeStyle = '#38bdf8';
+        ctx2d.strokeRect(pad + 6, pad + 6, 152, 22);
+        ctx2d.fillStyle = '#bae6fd';
+        ctx2d.font = 'bold 10px sans-serif';
+        const lbl = v.type === 'dive' ? 'VAR: TEMAS YOK (0.45m)' :
+                    v.type === 'penalty_line' ? 'VAR: ÇİZGİ ÜSTÜ = İÇERİ' :
+                    v.type === 'dogso' ? 'VAR: CEZA SAHASI DIŞI' : 'VAR: KALECİ ALAN DIŞI';
+        ctx2d.fillText(lbl, pad + 12, pad + 21);
+      }
+
+      // Pulse Ring around incident point
+      const pulseR = 14 + Math.sin(performance.now() * 0.009) * 5;
+      ctx2d.strokeStyle = '#facc15';
+      ctx2d.lineWidth = 2.4;
+      ctx2d.beginPath();
+      ctx2d.arc(px(v.ball[0]), py(v.ball[1]), pulseR, 0, Math.PI * 2);
+      ctx2d.stroke();
+
+      // Draw key players
+      drawDot(px(v.att[0]), py(v.att[1]), '#ef4444', '9');
+      drawDot(px(v.def[0]), py(v.def[1]), '#38bdf8', '4');
+      drawDot(px(v.gk[0]), py(v.gk[1]), '#22c55e', '1');
+      // Ball
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.beginPath();
+      ctx2d.arc(px(v.ball[0]) + 6, py(v.ball[1]) - 6, 4.2, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.strokeStyle = '#0f172a';
+      ctx2d.lineWidth = 1;
+      ctx2d.stroke();
+      return;
+    }
+
+    // Normal live match drawing
+    players.forEach(p => {
+      const col = p.team === 'home' ? (p.role === 'gk' ? '#fb923c' : '#ef4444') : (p.role === 'gk' ? '#a855f7' : '#38bdf8');
+      drawDot(px(p.x), py(p.y), col, String(p.num));
+    });
+
+    // Referee
+    ctx2d.fillStyle = '#facc15';
+    ctx2d.beginPath();
+    ctx2d.arc(px(ref.x), py(ref.y), 6.2, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.strokeStyle = '#111827';
+    ctx2d.lineWidth = 1.6;
+    ctx2d.stroke();
+
+    // Ball
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.beginPath();
+    ctx2d.arc(px(ball.x), py(ball.y), 4.2, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.strokeStyle = '#0f172a';
+    ctx2d.lineWidth = 1.2;
+    ctx2d.stroke();
+  }
+
+  function drawDot(x, y, color, label) {
+    ctx2d.fillStyle = color;
+    ctx2d.beginPath();
+    ctx2d.arc(x, y, 7, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.strokeStyle = '#ffffff';
+    ctx2d.lineWidth = 1.4;
+    ctx2d.stroke();
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.font = 'bold 8px sans-serif';
+    ctx2d.textAlign = 'center';
+    ctx2d.textBaseline = 'middle';
+    ctx2d.fillText(label, x, y + 0.5);
+  }
+
+  // --- TOAST ---
+  let toastTimeout = null;
+  function showRadarToast(msg) {
+    const el = document.getElementById('radarToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // --- MATCH LIFECYCLE ---
+  function startNewMatch() {
+    const pair = TEAMS[Math.floor(Math.random() * TEAMS.length)];
+    match.minute = 0;
+    match.homeScore = 0;
+    match.awayScore = 0;
+    match.homeName = pair[0];
+    match.awayName = pair[1];
+    match.isDerby = (state.matches + 1) % 4 === 0;
+    match.tension = match.isDerby ? 28 : 14;
+    match.stamina = 100;
+    match.observer = 8.2;
+    match.paused = false;
+    match.finished = false;
+    match.decMade = 0;
+    match.decCorrect = 0;
+    match.nextIncidentAt = 18 + Math.random() * 10;
+    match.activeScenario = null;
+    match.varUsed = false;
+
+    initPitchEntities();
+    document.getElementById('reportModal').classList.remove('open');
+    document.getElementById('decisionModal').classList.remove('open');
+    document.getElementById('derbyBadge').classList.toggle('show', match.isDerby);
+    showRadarToast(match.isDerby ? '🔥 DERBİ SINAVI BAŞLADI! (1.8x Ödül)' : `⚽ ${match.homeName} - ${match.awayName} başladı!`);
+    playWhistle(false);
+    updateAllUI();
+  }
+
+  function triggerScenario() {
+    match.paused = true;
+    match.varUsed = false;
+    const sc = SCENARIOS[Math.floor(Math.random() * SCENARIOS.length)];
+    match.activeScenario = sc;
+
+    const baseTime = 8.5 + state.upgrades.varKit * 0.7 - (match.stamina < 35 ? 1.5 : 0);
+    match.decTimeLeft = Math.max(5.5, baseTime);
+
+    document.getElementById('decBadge').textContent = sc.badge;
+    document.getElementById('decTitle').textContent = sc.title;
+    document.getElementById('decDesc').textContent = sc.desc;
+    const hintBox = document.getElementById('varHintBox');
+    hintBox.classList.remove('show');
+    hintBox.textContent = sc.hint;
+
+    const fb = document.getElementById('decFeedback');
+    fb.className = 'feedback-box';
+    fb.textContent = '';
+
+    const varBtn = document.getElementById('varBtn');
+    varBtn.disabled = false;
+    varBtn.textContent = '📺 VAR İNCELE (+3.5sn & Çizgi/İpucu)';
+
+    const optWrap = document.getElementById('decOptions');
+    optWrap.innerHTML = '';
+    sc.options.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.textContent = optText;
+      btn.onclick = () => resolveDecision(idx, btn);
+      optWrap.appendChild(btn);
+    });
+
+    document.getElementById('decisionModal').classList.add('open');
+    playWhistle(false);
+    vibrate([25, 30, 25]);
+  }
+
+  function resolveDecision(selectedIdx, clickedBtn) {
+    if (!match.activeScenario) return;
+    const sc = match.activeScenario;
+    const btns = document.querySelectorAll('#decOptions .opt-btn');
+    btns.forEach(b => (b.disabled = true));
+    document.getElementById('varBtn').disabled = true;
+
+    const isCorrect = selectedIdx === sc.correct;
+    match.decMade++;
+    state.totalDecisions++;
+
+    const fb = document.getElementById('decFeedback');
+    const tierMult = TIERS[getTierIndex()].bonus;
+    const varBonus = 1 + state.upgrades.varKit * 0.15;
+    const derbyMult = match.isDerby ? 1.8 : 1.0;
+
+    if (isCorrect) {
+      match.decCorrect++;
+      state.correctDecisions++;
+      if (clickedBtn) clickedBtn.classList.add('correct');
+      const kpGain = Math.round(35 * tierMult * varBonus * derbyMult);
+      const xpGain = Math.round(22 * derbyMult);
+      addKp(kpGain);
+      state.xp += xpGain;
+      match.observer = Math.min(10.0, +(match.observer + 0.4).toFixed(1));
+      match.tension = Math.max(5, match.tension - 18);
+      match.feverUntil = Date.now() + 10000;
+      fb.className = 'feedback-box ok';
+      fb.textContent = `✅ ${sc.explain} (+${fmt(kpGain)} KP, +${xpGain} XP & 10sn 2x Maç Ateşi!)`;
+      playTone(880, 0.18, 'triangle', 0.13);
+      vibrate(30);
+    } else {
+      if (clickedBtn) clickedBtn.classList.add('wrong');
+      if (btns[sc.correct]) btns[sc.correct].classList.add('correct');
+      match.observer = Math.max(4.0, +(match.observer - 0.6).toFixed(1));
+      match.tension = Math.min(100, match.tension + 20);
+      fb.className = 'feedback-box err';
+      fb.textContent = selectedIdx === -1
+        ? `⏰ Süre doldu! Doğru karar: ${sc.options[sc.correct]}.`
+        : `❌ Hatalı karar! ${sc.explain}`;
+      playTone(210, 0.25, 'sawtooth', 0.11);
+      vibrate([50, 40, 50]);
+    }
+
+    saveState();
+    updateAllUI();
+
+    setTimeout(() => {
+      document.getElementById('decisionModal').classList.remove('open');
+      match.activeScenario = null;
+      match.paused = false;
+      match.nextIncidentAt = match.minute + 20 + Math.random() * 10;
+    }, 1850);
+  }
+
+  function finishMatch() {
+    match.finished = true;
+    match.paused = true;
+    const prevTier = getTierIndex();
+
+    state.matches++;
+    if (match.observer > state.bestObs) state.bestObs = match.observer;
+
+    const tierMult = TIERS[prevTier].bonus;
+    const derbyMult = match.isDerby ? 1.8 : 1.0;
+    const obsMult = match.observer >= 8.5 ? 1.35 : (match.observer >= 7.5 ? 1.0 : 0.7);
+    const kpBonus = Math.round(55 * tierMult * derbyMult * obsMult);
+    const xpBonus = Math.round((30 + match.decCorrect * 14) * derbyMult * obsMult);
+
+    addKp(kpBonus);
+    state.xp += xpBonus;
+    const newTier = getTierIndex();
+    saveState();
+    updateAllUI();
+
+    document.getElementById('repTitle').textContent = match.isDerby
+      ? "90' DERBİ SONU • MHK GÖZLEMCİ RAPORU"
+      : "90' MAÇ SONU • MHK GÖZLEMCİ RAPORU";
+    document.getElementById('repObs').textContent = match.observer.toFixed(1) + ' / 10';
+    document.getElementById('repComment').textContent =
+      match.observer >= 9.0 ? 'Kusursuz yönetim! MHK tam puan verdi.' :
+      match.observer >= 8.0 ? 'Güven veren, dengeli bir hakemlik performansı.' :
+      'Bazı kritik anlar tartışmalıydı; kondisyon ve VAR gelişimine odaklan.';
+    document.getElementById('repScore').textContent = `${match.homeName} ${match.homeScore} - ${match.awayScore} ${match.awayName}`;
+    document.getElementById('repDecisions').textContent = `${match.decCorrect} / ${match.decMade}`;
+    document.getElementById('repKp').textContent = `+${fmt(kpBonus)} KP`;
+    document.getElementById('repXp').textContent = `+${xpBonus} XP`;
+
+    const promoEl = document.getElementById('repPromo');
+    if (newTier > prevTier) {
+      promoEl.style.display = 'block';
+      promoEl.textContent = `🎉 KLASMAN TERFİSİ! Yeni Rütbe: ${TIERS[newTier].badge} ${TIERS[newTier].name}`;
+      playTone(1046, 0.25, 'triangle', 0.14);
+    } else {
+      promoEl.style.display = 'none';
+    }
+
+    document.getElementById('reportModal').classList.add('open');
+    playWhistle(false);
+  }
+
+  function addKp(amount) {
+    state.kp += amount;
+    state.totalKp += amount;
+  }
+
+  // --- INTERACTIONS ---
+  const whistleBtn = document.getElementById('whistleBtn');
+  whistleBtn.addEventListener('pointerdown', (e) => {
+    if (match.paused || match.finished) return;
+    const now = Date.now();
+    if (now - match.lastTapAt < 650) {
+      match.combo = Math.min(3.0, +(match.combo + 0.08).toFixed(2));
+    } else {
+      match.combo = 1.0;
+    }
+    match.lastTapAt = now;
+
+    const gain = getTapPower();
+    addKp(gain);
+    const cool = 2.6 * (1 + state.upgrades.authority * 0.12);
+    match.tension = Math.max(4, match.tension - cool);
+    match.stamina = Math.max(15, match.stamina - Math.max(0.25, 0.7 - state.upgrades.stamina * 0.05));
+
+    playWhistle(true);
+    vibrate(10);
+
+    // Floating +KP number
+    const zone = document.getElementById('whistleZone');
+    const rect = zone.getBoundingClientRect();
+    const fl = document.createElement('div');
+    fl.className = 'float-num';
+    fl.textContent = `+${fmt(gain)}`;
+    const x = (e.clientX ? e.clientX - rect.left : rect.width / 2) + (Math.random() - 0.5) * 28;
+    const y = (e.clientY ? e.clientY - rect.top : rect.height / 2) - 24;
+    fl.style.left = x + 'px';
+    fl.style.top = y + 'px';
+    zone.appendChild(fl);
+    setTimeout(() => fl.remove(), 750);
+
+    updateAllUI();
+  });
+
+  document.getElementById('varBtn').addEventListener('click', () => {
+    if (!match.activeScenario || match.varUsed) return;
+    match.varUsed = true;
+    match.decTimeLeft += 3.5;
+    document.getElementById('varHintBox').classList.add('show');
+    const btn = document.getElementById('varBtn');
+    btn.disabled = true;
+    btn.textContent = '📺 VAR ÇİZGİLERİ & İPUCU AKTİF';
+    playTone(540, 0.14, 'sine', 0.12);
+    vibrate(18);
+  });
+
+  document.getElementById('nextMatchBtn').addEventListener('click', startNewMatch);
+
+  document.getElementById('soundToggle').addEventListener('click', () => {
+    state.sound = !state.sound;
+    saveState();
+    updateAllUI();
+    if (state.sound) playTone(660, 0.08);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (confirm('Tüm hakem kariyerin sıfırlansın mı? Bu işlem geri alınamaz.')) {
+      localStorage.removeItem(SAVE_KEY);
+      state = structuredClone(defaultState);
+      startNewMatch();
+      renderShop();
+      renderCareer();
+    }
+  });
+
+  // Tabs
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + tab));
+      if (tab === 'shop') renderShop();
+      if (tab === 'career') renderCareer();
+      if (tab === 'pitch') resizeCanvas();
+    });
+  });
+
+  // --- SHOP & QUICK UPGRADE ---
+  function buyUpgrade(id) {
+    const u = UPGRADES.find(x => x.id === id);
+    if (!u) return;
+    const cost = getUpgradeCost(u);
+    if (state.kp < cost) return;
+    state.kp -= cost;
+    state.upgrades[id] = (state.upgrades[id] || 0) + 1;
+    playTone(740, 0.11, 'triangle', 0.12);
+    vibrate(15);
+    saveState();
+    updateAllUI();
+    renderShop();
+  }
+
+  function renderShop() {
+    document.getElementById('shopAutoInfo').textContent = `${fmt(getAutoKpPerSec())} KP/sn`;
+    const list = document.getElementById('shopList');
+    list.innerHTML = '';
+    UPGRADES.forEach(u => {
+      const lvl = state.upgrades[u.id] || 0;
+      const cost = getUpgradeCost(u);
+      const item = document.createElement('div');
+      item.className = 'shop-item';
+      item.innerHTML = `
+        <div class="shop-left">
+          <div class="shop-ico">${u.icon}</div>
+          <div style="min-width:0;">
+            <div class="shop-name">${u.name} <span class="shop-lvl">Sv.${lvl}</span></div>
+            <div class="shop-desc">${u.desc}</div>
+          </div>
+        </div>
+        <button class="btn-buy" ${state.kp < cost ? 'disabled' : ''}>${fmt(cost)} KP</button>
+      `;
+      item.querySelector('button').addEventListener('click', () => buyUpgrade(u.id));
+      list.appendChild(item);
+    });
+  }
+
+  function updateQuickUpgrade() {
+    let best = UPGRADES[0];
+    let bestCost = getUpgradeCost(best);
+    for (const u of UPGRADES) {
+      const c = getUpgradeCost(u);
+      if (c < bestCost) { best = u; bestCost = c; }
+    }
+    const lvl = state.upgrades[best.id] || 0;
+    document.getElementById('quickTitle').textContent = `${best.icon} ${best.name}`;
+    document.getElementById('quickSub').textContent = `${best.desc} • Sv.${lvl}`;
+    const btn = document.getElementById('quickBuyBtn');
+    btn.textContent = `${fmt(bestCost)} KP`;
+    btn.disabled = state.kp < bestCost;
+    btn.onclick = () => buyUpgrade(best.id);
+  }
+
+  function renderCareer() {
+    document.getElementById('stMatches').textContent = state.matches;
+    const acc = state.totalDecisions > 0 ? Math.round((state.correctDecisions / state.totalDecisions) * 100) : 0;
+    document.getElementById('stAcc').textContent = acc + '%';
+    document.getElementById('stAvgObs').textContent = state.bestObs.toFixed(1);
+    document.getElementById('stTotalKp').textContent = fmt(state.totalKp);
+
+    const curIdx = getTierIndex();
+    const list = document.getElementById('tierList');
+    list.innerHTML = '';
+    TIERS.forEach((t, i) => {
+      const el = document.createElement('div');
+      el.className = 'tier-card' + (i === curIdx ? ' current' : i < curIdx ? ' done' : '');
+      el.innerHTML = `
+        <span><strong>${t.badge} ${t.name}</strong></span>
+        <span style="color:${i <= curIdx ? '#86efac' : 'var(--muted)'};font-weight:800;">
+          ${i === curIdx ? 'AKTİF' : i < curIdx ? '✓ Geçildi' : t.xp + ' XP'} (x${t.bonus})
+        </span>
+      `;
+      list.appendChild(el);
+    });
+  }
+
+  function updateMatchUI() {
+    document.getElementById('homeName').textContent = match.homeName;
+    document.getElementById('awayName').textContent = match.awayName;
+    document.getElementById('scoreVal').textContent = `${match.homeScore} - ${match.awayScore}`;
+    const min = Math.min(90, Math.floor(match.minute));
+    document.getElementById('clockVal').textContent = `${min}' • ${min < 45 ? '1. Yarı' : '2. Yarı'}`;
+    document.getElementById('tensionTxt').textContent = Math.round(match.tension) + '%';
+    document.getElementById('tensionBar').style.width = Math.min(100, match.tension) + '%';
+    document.getElementById('staminaTxt').textContent = Math.round(match.stamina) + '%';
+    document.getElementById('staminaBar').style.width = Math.min(100, match.stamina) + '%';
+    document.getElementById('obsVal').textContent = match.observer.toFixed(1);
+    document.getElementById('radarWrap').classList.toggle('high-tension', match.tension >= 75);
+    document.getElementById('feverPill').classList.toggle('show', Date.now() < match.feverUntil);
+  }
+
+  function updateAllUI() {
+    const idx = getTierIndex();
+    const cur = TIERS[idx];
+    const next = TIERS[idx + 1];
+    document.getElementById('rankTitle').textContent = `${cur.badge} ${cur.name}`;
+    const pct = next ? Math.min(100, ((state.xp - cur.xp) / (next.xp - cur.xp)) * 100) : 100;
+    document.getElementById('xpFill').style.width = pct + '%';
+    document.getElementById('kpVal').textContent = fmt(state.kp);
+    document.getElementById('soundToggle').textContent = state.sound ? '🔊' : '🔇';
+    document.getElementById('tapPowerTxt').textContent = `+${fmt(getTapPower())} KP`;
+    document.getElementById('autoKpTxt').textContent = `${fmt(getAutoKpPerSec())}/sn`;
+    document.getElementById('comboTxt').textContent = `x${match.combo.toFixed(1)}`;
+    updateMatchUI();
+    updateQuickUpgrade();
+  }
+
+  // --- MAIN GAME LOOP (60fps canvas + deterministic timers) ---
+  let lastFrame = performance.now();
+  let uiAccum = 0;
+  let saveAccum = 0;
+
+  function loop(now) {
+    const dt = Math.min(0.1, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    // Combo decay
+    if (match.combo > 1.0 && Date.now() - match.lastTapAt > 1200) {
+      match.combo = Math.max(1.0, +(match.combo - dt * 0.9).toFixed(2));
+    }
+
+    if (!match.paused && !match.finished) {
+      // 90 match minutes in ~42 real seconds
+      match.minute += dt * 2.15;
+
+      // Tension climbs naturally (faster in derbies)
+      const tensionRate = match.isDerby ? 4.4 : 2.9;
+      match.tension += dt * tensionRate;
+      if (match.tension >= 100) {
+        match.tension = 62;
+        match.observer = Math.max(4.0, +(match.observer - 0.4).toFixed(1));
+        showRadarToast('⚠️ Tansiyon taştı! Oyuncular itiraz ediyor (-0.4 Gözlemci)');
+        playTone(190, 0.22, 'sawtooth', 0.1);
+        vibrate(60);
+      }
+
+      // Passive stamina recovery
+      match.stamina = Math.min(100, match.stamina + dt * (1.8 + state.upgrades.stamina * 0.2));
+
+      // Passive auto KP income
+      const auto = getAutoKpPerSec();
+      if (auto > 0) addKp(auto * dt);
+
+      // Trigger IFAB scenario
+      if (match.minute >= match.nextIncidentAt && match.minute < 86 && match.decMade < 3) {
+        triggerScenario();
+      }
+
+      // End match at 90'
+      if (match.minute >= 90) {
+        match.minute = 90;
+        finishMatch();
+      }
+    } else if (match.activeScenario) {
+      // Countdown inside decision modal
+      const fbVisible = document.getElementById('decFeedback').className.includes('ok') ||
+                        document.getElementById('decFeedback').className.includes('err');
+      if (!fbVisible) {
+        match.decTimeLeft -= dt;
+        document.getElementById('decTimer').textContent = `⏱️ ${Math.max(0, match.decTimeLeft).toFixed(1)}s`;
+        if (match.decTimeLeft <= 0) {
+          resolveDecision(-1, null);
+        }
+      }
+    }
+
+    stepPitch(dt);
+    drawPitch();
+
+    uiAccum += dt;
+    if (uiAccum >= 0.18) {
+      uiAccum = 0;
+      updateAllUI();
+    }
+    saveAccum += dt;
+    if (saveAccum >= 5) {
+      saveAccum = 0;
+      saveState();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // --- PWA INSTALL BUTTON & SERVICE WORKER ---
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBanner').classList.add('show');
+  });
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBanner').classList.remove('show');
+  });
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // --- BOOT ---
+  resizeCanvas();
+  startNewMatch();
+  renderShop();
+  renderCareer();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
