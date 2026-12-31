@@ -18,6 +18,7 @@ on:
       - 'assets/**'
       - 'capacitor.config.json'
       - 'package.json'
+      - '.github/workflows/build-android.yml'
 
 jobs:
   build-android:
@@ -102,28 +103,32 @@ jobs:
           ./gradlew bundleRelease
 
       - name: Release AAB imzala
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
-            -keystore release-keystore.jks \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
-            android/app/build/outputs/bundle/release/app-release.aab \
-            "$KEY_ALIAS"
-          cp android/app/build/outputs/bundle/release/app-release.aab HakemKariyeri-SIGNED-PlayStore.aab
-          rm -f release-keystore.jks
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+            jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+              -keystore release-keystore.jks \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              android/app/build/outputs/bundle/release/app-release.aab \
+              "$KEY_ALIAS"
+            cp android/app/build/outputs/bundle/release/app-release.aab HakemKariyeri-SIGNED-PlayStore.aab
+            rm -f release-keystore.jks
+          else
+            echo "Keystore secret tanimli degil, imzasiz AAB ile devam ediliyor."
+          fi
 
       - name: Debug APK yukle
         uses: actions/upload-artifact@v4
         with:
           name: HakemKariyeri-Test-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
 
       - name: Play Store AAB yukle
         uses: actions/upload-artifact@v4
@@ -132,3 +137,4 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             HakemKariyeri-SIGNED-PlayStore.aab
+          if-no-files-found: warn
