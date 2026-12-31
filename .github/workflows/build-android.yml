@@ -1,0 +1,134 @@
+name: Build Android APK & Play Store AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Android versionCode (Her guncellemede +1 artir: 1, 2, 3...)'
+        required: true
+        default: '1'
+      version_name:
+        description: 'Surum adi (orn. 1.0.0)'
+        required: true
+        default: '1.0.0'
+  push:
+    branches: [ main ]
+    paths:
+      - 'www/**'
+      - 'assets/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Java 21 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Android SDK 36 hazirla
+        uses: android-actions/setup-android@v3
+
+      - name: Bagimliliklari yukle ve Android projesini olustur
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Uygulama ikonlarini Android projesine uygula
+        run: |
+          npx @capacitor/assets generate --android --iconBackgroundColor '#0b1320' --iconBackgroundColorDark '#0b1320' --splashBackgroundColor '#0b1320' --splashBackgroundColorDark '#0b1320' || true
+
+      - name: Target SDK 36, Dikey Kilit ve Surum Numaralarini Ayarla
+        env:
+          VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
+          VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
+        run: |
+          python3 - << 'PY'
+          import os, re
+
+          vg_path = "android/variables.gradle"
+          if os.path.exists(vg_path):
+              with open(vg_path, "r", encoding="utf-8") as f:
+                  s = f.read()
+              s = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", s)
+              s = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 36", s)
+              with open(vg_path, "w", encoding="utf-8") as f:
+                  f.write(s)
+
+          bg_path = "android/app/build.gradle"
+          vc = os.environ.get("VERSION_CODE", "1")
+          vn = os.environ.get("VERSION_NAME", "1.0.0")
+          with open(bg_path, "r", encoding="utf-8") as f:
+              b = f.read()
+          b = re.sub(r"versionCode\s+\d+", f"versionCode {vc}", b)
+          b = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vn}"', b)
+          with open(bg_path, "w", encoding="utf-8") as f:
+              f.write(b)
+
+          am_path = "android/app/src/main/AndroidManifest.xml"
+          with open(am_path, "r", encoding="utf-8") as f:
+              m = f.read()
+          if "android:screenOrientation" not in m:
+              m = m.replace(
+                  'android:name=".MainActivity"',
+                  'android:name=".MainActivity" android:screenOrientation="portrait"'
+              )
+              with open(am_path, "w", encoding="utf-8") as f:
+                  f.write(m)
+          PY
+
+      - name: Debug APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Release AAB derle
+        working-directory: android
+        run: |
+          ./gradlew bundleRelease
+
+      - name: Release AAB imzala
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore release-keystore.jks \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            android/app/build/outputs/bundle/release/app-release.aab \
+            "$KEY_ALIAS"
+          cp android/app/build/outputs/bundle/release/app-release.aab HakemKariyeri-SIGNED-PlayStore.aab
+          rm -f release-keystore.jks
+
+      - name: Debug APK yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: HakemKariyeri-Test-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Play Store AAB yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: HakemKariyeri-PlayStore-AAB
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            HakemKariyeri-SIGNED-PlayStore.aab
