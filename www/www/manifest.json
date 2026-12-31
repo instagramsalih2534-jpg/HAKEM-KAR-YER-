@@ -1,0 +1,31 @@
+{
+  "name": "Hakem Kariyeri",
+  "short_name": "Hakem Kariyeri",
+  "description": "Canlı 2D sahada düdük çal, IFAB & VAR kararları ver ve FIFA kokartına yüksel.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1320",
+  "theme_color": "#0b1320",
+  "lang": "tr",
+  "categories": [
+    "games",
+    "sports",
+    "simulation"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
