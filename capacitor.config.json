@@ -1,0 +1,10 @@
+{
+  "appId": "com.ehakem.hakemkariyeri",
+  "appName": "Hakem Kariyeri",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0b1320",
+    "allowMixedContent": false
+  }
+}
