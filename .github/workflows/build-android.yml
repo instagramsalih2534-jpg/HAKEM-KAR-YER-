@@ -58,7 +58,18 @@ jobs:
 
       - name: Uygulama ikonlarini Android projesine uygula
         run: |
-          npx @capacitor/assets generate --android --iconBackgroundColor '#0b1320' --iconBackgroundColorDark '#0b1320' --splashBackgroundColor '#0b1320' --splashBackgroundColorDark '#0b1320' || true
+          if [ ! -f assets/icon.png ] && [ ! -f assets/icon-only.png ]; then
+            ICON_FILE=$(find assets www -maxdepth 2 -type f \( -iname "*icon*.png" -o -iname "*logo*.png" \) | head -n 1)
+            if [ -n "$ICON_FILE" ]; then
+              mkdir -p assets
+              cp "$ICON_FILE" assets/icon.png
+            fi
+          fi
+          npx --yes @capacitor/assets generate --android \
+            --iconBackgroundColor '#0b1320' \
+            --iconBackgroundColorDark '#0b1320' \
+            --splashBackgroundColor '#0b1320' \
+            --splashBackgroundColorDark '#0b1320' || true
 
       - name: Target SDK 36, Dikey Kilit ve Surum Numaralarini Ayarla
         env:
@@ -123,7 +134,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+            echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > release-keystore.jks
             jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
               -keystore release-keystore.jks \
               -storepass "$KEYSTORE_PASSWORD" \
